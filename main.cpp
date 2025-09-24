@@ -1,242 +1,214 @@
-#include <bits/stdc++.h>
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+#include <sstream>
 using namespace std;
-
-struct Passenger {
-    string name;
-    int age;
-};
 
 class Train {
 public:
     int trainNo;
-    string trainName, source, destination;
-    int totalSeats, availableSeats;
-    double fare;
-    string departureTime;
+    string name, source, destination;
+    int seats;
 
-    Train() {}
-    Train(int no, string name, string src, string dest, int seats, double fareAmt, string dep) {
-        trainNo = no;
-        trainName = name;
-        source = src;
-        destination = dest;
-        totalSeats = seats;
-        availableSeats = seats;
-        fare = fareAmt;
-        departureTime = dep;
+    Train(int t=0, string n="", string s="", string d="", int seat=0) {
+        trainNo = t; name = n; source = s; destination = d; seats = seat;
     }
 
-    void displayTrain() const {
-        cout << "Train No: " << trainNo << " | " << trainName 
-             << " | " << source << "->" << destination
-             << " | Fare: " << fare << " | Seats: " << availableSeats
-             << " | Dep: " << departureTime << "\n";
+    void display() {
+        cout << trainNo << " | " << name << " | " << source << " -> " << destination
+             << " | Seats: " << seats << endl;
     }
 };
 
-class Reservation {
+class Ticket {
 public:
-    int pnr;
-    vector<Passenger> passengers;
+    int ticketID;
+    string passenger;
     int trainNo;
     int seatsBooked;
-    double totalFare;
-    string travelDate;
 
-    void displayTicket() const {
-        cout << "\n--- Ticket Details ---\n";
-        cout << "PNR: " << pnr << "\nTrain No: " << trainNo 
-             << "\nTravel Date: " << travelDate << "\nSeats: " << seatsBooked 
-             << "\nTotal Fare: " << totalFare << "\nPassengers:\n";
-        for (auto &p : passengers)
-            cout << "  " << p.name << " (" << p.age << ")\n";
+    Ticket(int id=0, string pass="", int tn=0, int sb=0) {
+        ticketID = id; passenger = pass; trainNo = tn; seatsBooked = sb;
+    }
+
+    void display() {
+        cout << "TicketID: " << ticketID << " | Passenger: " << passenger
+             << " | Train: " << trainNo << " | Seats: " << seatsBooked << endl;
     }
 };
 
-vector<Train> trains;
-vector<Reservation> reservations;
-int pnrCounter = 1000;
+class ReservationSystem {
+    vector<Train> trains;
+    vector<Ticket> tickets;
+    int nextTicketID = 5001;
 
-void saveTrains() {
-    ofstream out("trains.txt");
-    for (auto &t : trains) {
-        out << t.trainNo << "," << t.trainName << "," << t.source << "," << t.destination
-            << "," << t.totalSeats << "," << t.availableSeats << "," << t.fare << "," << t.departureTime << "\n";
+public:
+    ReservationSystem() { loadData(); }
+
+    void addTrain() {
+        int no, seat;
+        string n, s, d;
+        cout << "Enter Train No: "; cin >> no;
+        cout << "Enter Name: "; cin.ignore(); getline(cin, n);
+        cout << "Enter Source: "; getline(cin, s);
+        cout << "Enter Destination: "; getline(cin, d);
+        cout << "Enter Seats: "; cin >> seat;
+        trains.push_back(Train(no,n,s,d,seat));
+        cout << "Train Added Successfully!\n";
     }
-}
 
-void loadTrains() {
-    ifstream in("trains.txt");
-    if (!in) return;
-    string line;
-    while (getline(in, line)) {
-        stringstream ss(line);
-        Train t; char c;
-        ss >> t.trainNo >> c;
-        getline(ss, t.trainName, ',');
-        getline(ss, t.source, ',');
-        getline(ss, t.destination, ',');
-        ss >> t.totalSeats >> c >> t.availableSeats >> c >> t.fare >> c;
-        getline(ss, t.departureTime);
-        trains.push_back(t);
-    }
-}
-
-void saveReservations() {
-    ofstream out("reservations.txt");
-    for (auto &r : reservations) {
-        out << r.pnr << "," << r.trainNo << "," << r.seatsBooked << "," 
-            << r.totalFare << "," << r.travelDate << ",";
-        for (size_t i = 0; i < r.passengers.size(); i++) {
-            out << r.passengers[i].name << ":" << r.passengers[i].age;
-            if (i < r.passengers.size()-1) out << "|";
+    void showTrains() {
+        cout << "\n--- Available Trains ---\n";
+        if(trains.empty()) {
+            cout << "No trains available.\n";
+            return;
         }
-        out << "\n";
+        for (auto &t : trains) t.display();
     }
-}
 
-void loadReservations() {
-    ifstream in("reservations.txt");
-    if (!in) return;
-    string line;
-    while (getline(in, line)) {
-        stringstream ss(line);
-        Reservation r; char c;
-        string passengersStr;
-        ss >> r.pnr >> c >> r.trainNo >> c >> r.seatsBooked >> c >> r.totalFare >> c;
-        getline(ss, r.travelDate, ',');
-        getline(ss, passengersStr);
-        stringstream pss(passengersStr);
-        string token;
-        while (getline(pss, token, '|')) {
-            size_t pos = token.find(':');
-            Passenger p{token.substr(0, pos), stoi(token.substr(pos+1))};
-            r.passengers.push_back(p);
+    void bookTicket() {
+        int tn, seatReq;
+        string pname;
+        cout << "Enter Train No: "; cin >> tn;
+        cout << "Enter Passenger Name: "; cin.ignore(); getline(cin, pname);
+        cout << "Seats Required: "; cin >> seatReq;
+
+        for (auto &t : trains) {
+            if (t.trainNo == tn) {
+                if (t.seats >= seatReq) {
+                    t.seats -= seatReq;
+                    tickets.push_back(Ticket(nextTicketID++, pname, tn, seatReq));
+                    cout << "Booking Confirmed! TicketID: " << nextTicketID-1 << endl;
+                    return;
+                } else {
+                    cout << "Not enough seats!\n";
+                    return;
+                }
+            }
         }
-        reservations.push_back(r);
+        cout << "Train Not Found!\n";
     }
-}
 
-Train* findTrain(int no) {
-    for (auto &t : trains) if (t.trainNo == no) return &t;
-    return nullptr;
-}
-
-void viewTrains() {
-    cout << "\n--- Available Trains ---\n";
-    for (auto &t : trains) t.displayTrain();
-}
-
-void bookTicket() {
-    int no;
-    cout << "\nEnter Train Number: ";
-    cin >> no;
-    Train* tr = findTrain(no);
-    if (!tr) { cout << "Train not found!\n"; return; }
-
-    int n; cout << "Enter number of passengers: ";
-    cin >> n;
-    if (n > tr->availableSeats) { cout << "Not enough seats!\n"; return; }
-
-    vector<Passenger> ps(n);
-    for (int i = 0; i < n; i++) {
-        cout << "Name of passenger " << i+1 << ": "; cin >> ps[i].name;
-        cout << "Age: "; cin >> ps[i].age;
-    }
-    string date; 
-    cout << "Enter travel date (DD-MM-YYYY): ";
-    cin >> date;
-
-    Reservation r;
-    r.pnr = pnrCounter++;
-    r.passengers = ps;
-    r.trainNo = no;
-    r.seatsBooked = n;
-    r.travelDate = date;
-    r.totalFare = n * tr->fare;
-    tr->availableSeats -= n;
-    reservations.push_back(r);
-    saveReservations();
-    saveTrains();
-
-    cout << "\nBooking successful!\n";
-    r.displayTicket();
-
-    // Save ticket file
-    string filename = "ticket_" + to_string(r.pnr) + ".txt";
-    ofstream ticket(filename);
-    ticket << "PNR: " << r.pnr << "\nTrain No: " << r.trainNo << "\nTravel Date: " << r.travelDate << "\n";
-    for (auto &p : ps) ticket << p.name << " (" << p.age << ")\n";
-    ticket.close();
-}
-
-void cancelTicket() {
-    int pnr; cout << "Enter PNR: "; cin >> pnr;
-    for (auto it = reservations.begin(); it != reservations.end(); ++it) {
-        if (it->pnr == pnr) {
-            Train* tr = findTrain(it->trainNo);
-            if (tr) tr->availableSeats += it->seatsBooked;
-            reservations.erase(it);
-            saveReservations(); saveTrains();
-            cout << "Ticket cancelled!\n"; return;
+    void showTickets() {
+        cout << "\n--- Booked Tickets ---\n";
+        if(tickets.empty()) {
+            cout << "No tickets booked.\n";
+            return;
         }
+        for (auto &tk : tickets) tk.display();
     }
-    cout << "PNR not found.\n";
-}
 
-void searchPNR() {
-    int pnr; cout << "Enter PNR: "; cin >> pnr;
-    for (auto &r : reservations) if (r.pnr == pnr) { r.displayTicket(); return; }
-    cout << "PNR not found!\n";
-}
-
-void adminMenu() {
-    string pass; 
-    cout << "Enter admin password: "; cin >> pass;
-    if (pass != "admin123") { cout << "Wrong password!\n"; return; }
-
-    int ch;
-    do {
-        cout << "\n--- Admin Menu ---\n1. Add Train\n2. View All Trains\n3. View All Reservations\n4. Logout\nChoice: ";
-        cin >> ch;
-        if (ch == 1) {
-            int no, seats; double fare; string name, src, dest, dep;
-            cout << "Train No: "; cin >> no;
-            cout << "Name: "; cin >> name;
-            cout << "Source: "; cin >> src;
-            cout << "Destination: "; cin >> dest;
-            cout << "Total Seats: "; cin >> seats;
-            cout << "Fare per seat: "; cin >> fare;
-            cout << "Departure Time: "; cin >> dep;
-            trains.push_back(Train(no, name, src, dest, seats, fare, dep));
-            saveTrains();
-        } else if (ch == 2) viewTrains();
-        else if (ch == 3) for (auto &r : reservations) r.displayTicket();
-    } while (ch != 4);
-}
-
-void mainMenu() {
-    int ch;
-    do {
-        cout << "\n--- Railway Reservation System ---\n";
-        cout << "1. View Trains\n2. Book Ticket\n3. Cancel Ticket\n4. Search PNR\n5. Admin Login\n6. Exit\n";
-        cout << "Enter choice: ";
-        cin >> ch;
-        switch (ch) {
-            case 1: viewTrains(); break;
-            case 2: bookTicket(); break;
-            case 3: cancelTicket(); break;
-            case 4: searchPNR(); break;
-            case 5: adminMenu(); break;
-            case 6: cout << "Goodbye!\n"; break;
-            default: cout << "Invalid!\n";
+    void cancelTicket() {
+        int id;
+        cout << "Enter TicketID to cancel: "; cin >> id;
+        for (int i=0; i<tickets.size(); i++) {
+            if (tickets[i].ticketID == id) {
+                for (auto &t : trains) {
+                    if (t.trainNo == tickets[i].trainNo) {
+                        t.seats += tickets[i].seatsBooked;
+                        break;
+                    }
+                }
+                tickets.erase(tickets.begin()+i);
+                cout << "Ticket Cancelled Successfully!\n";
+                return;
+            }
         }
-    } while (ch != 6);
-}
+        cout << "TicketID Not Found!\n";
+    }
+
+    void saveData() {
+        ofstream trainFile("sample1.txt");
+        for (auto &t : trains)
+            trainFile << t.trainNo << "," << t.name << "," << t.source << ","
+                      << t.destination << "," << t.seats << "\n";
+        trainFile.close();
+
+        ofstream ticketFile("sample2.txt");
+        for (auto &tk : tickets)
+            ticketFile << tk.ticketID << "," << tk.passenger << "," << tk.trainNo
+                       << "," << tk.seatsBooked << "\n";
+        ticketFile.close();
+    }
+
+    void loadData() {
+        // Load trains safely
+        ifstream trainFile("sample1.txt");
+        if (trainFile) {
+            trains.clear();
+            string line;
+            while (getline(trainFile, line)) {
+                if(line.empty()) continue; // skip empty lines
+                stringstream ss(line);
+                string n,s,d,temp;
+                int no, seat;
+                try {
+                    if(!getline(ss, temp, ',')) continue;
+                    no = stoi(temp);
+                    if(!getline(ss, n, ',')) continue;
+                    if(!getline(ss, s, ',')) continue;
+                    if(!getline(ss, d, ',')) continue;
+                    if(!getline(ss, temp, ',')) continue;
+                    seat = stoi(temp);
+                    trains.push_back(Train(no,n,s,d,seat));
+                } catch(...) {
+                    cout << "Skipping invalid train line: " << line << endl;
+                    continue;
+                }
+            }
+        }
+        trainFile.close();
+
+        // Load tickets safely
+        ifstream ticketFile("sample2.txt");
+        if (ticketFile) {
+            tickets.clear();
+            string line;
+            while (getline(ticketFile, line)) {
+                if(line.empty()) continue; // skip empty lines
+                stringstream ss(line);
+                string pname,temp;
+                int id, tn, sb;
+                try {
+                    if(!getline(ss, temp, ',')) continue;
+                    id = stoi(temp);
+                    if(!getline(ss, pname, ',')) continue;
+                    if(!getline(ss, temp, ',')) continue;
+                    tn = stoi(temp);
+                    if(!getline(ss, temp, ',')) continue;
+                    sb = stoi(temp);
+                    tickets.push_back(Ticket(id,pname,tn,sb));
+                    if(id >= nextTicketID) nextTicketID = id+1;
+                } catch(...) {
+                    cout << "Skipping invalid ticket line: " << line << endl;
+                    continue;
+                }
+            }
+        }
+        ticketFile.close();
+    }
+
+    ~ReservationSystem() { saveData(); }
+};
 
 int main() {
-    loadTrains();
-    loadReservations();
-    mainMenu();
+    ReservationSystem rs;
+    int choice;
+    do {
+        cout << "\n--- Railway Reservation Menu ---\n";
+        cout << "1. Add Train\n2. Show Trains\n3. Book Ticket\n";
+        cout << "4. Show Tickets\n5. Cancel Ticket\n6. Exit\nChoice: ";
+        cin >> choice;
+        switch(choice) {
+            case 1: rs.addTrain(); break;
+            case 2: rs.showTrains(); break;
+            case 3: rs.bookTicket(); break;
+            case 4: rs.showTickets(); break;
+            case 5: rs.cancelTicket(); break;
+            case 6: cout << "Exiting...\n"; break;
+            default: cout << "Invalid Choice!\n";
+        }
+    } while(choice != 6);
     return 0;
 }
