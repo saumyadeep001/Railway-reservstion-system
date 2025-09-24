@@ -1,0 +1,3 @@
+101,Rajdhani Express,Delhi,Mumbai,100
+102,Shatabdi Express,Kolkata,Chennai,80
+103,Duronto Express,Mumbai,Kolkata,120
